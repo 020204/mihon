@@ -7,9 +7,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,9 +52,7 @@ import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
-import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
-import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim
 import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
@@ -253,23 +249,15 @@ private fun PhoneHome(tabNavigator: Navigator) {
             tabNavigator = tabNavigator,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = FloatingNavigationBarDefaults.Height + 16.dp)
                 .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
         )
         CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
             COUITheme(controller = remember { ThemeController(ColorSchemeMode.System) }) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter),
+                FloatingNavigationBar(
+                    visible = bottomNavVisible,
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
-                    FloatingNavigationBarScrim(Modifier.align(Alignment.BottomCenter))
-                    FloatingNavigationBar(
-                        visible = bottomNavVisible,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    ) {
-                        TABS.fastForEach { tab -> CouiFloatingNavigationBarItem(tab, tabNavigator, hideLabels) }
-                    }
+                    TABS.fastForEach { tab -> CouiFloatingNavigationBarItem(tab, tabNavigator, hideLabels) }
                 }
             }
         }
