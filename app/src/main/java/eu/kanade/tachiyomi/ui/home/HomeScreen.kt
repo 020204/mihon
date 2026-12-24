@@ -5,10 +5,9 @@ import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateBottomPadding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
@@ -28,8 +27,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -52,9 +51,10 @@ import eu.kanade.tachiyomi.ui.library.LibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
-import io.github.suqi8.coui.kmp.basic.NavigationBar
-import io.github.suqi8.coui.kmp.basic.NavigationBarItem
-import io.github.suqi8.coui.kmp.basic.Scaffold
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Album
 import io.github.suqi8.coui.kmp.icon.extended.More
@@ -232,23 +232,28 @@ private fun PhoneHome(tabNavigator: Navigator) {
         bottomNavVisible = it.visible
     }
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            COUITheme(controller = remember { ThemeController(ColorSchemeMode.System) }) {
-                NavigationBar(visible = bottomNavVisible) {
-                    TABS.fastForEach { tab -> CouiNavigationBarItem(tab, tabNavigator) }
-                }
-            }
-        },
-    ) { contentPadding ->
+    Box(Modifier.fillMaxSize()) {
         HomeTabContent(
             tabNavigator = tabNavigator,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = contentPadding.calculateBottomPadding()),
+                .padding(bottom = FloatingNavigationBarDefaults.Height + 16.dp),
         )
+        COUITheme(controller = remember { ThemeController(ColorSchemeMode.System) }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter),
+            ) {
+                FloatingNavigationBarScrim(Modifier.align(Alignment.BottomCenter))
+                FloatingNavigationBar(
+                    visible = bottomNavVisible,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                ) {
+                    TABS.fastForEach { tab -> CouiFloatingNavigationBarItem(tab, tabNavigator) }
+                }
+            }
+        }
     }
 }
 
@@ -321,11 +326,11 @@ private fun HomeTabContent(tabNavigator: Navigator, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun RowScope.CouiNavigationBarItem(tab: TopLevelRoute, tabNavigator: Navigator) {
+private fun CouiFloatingNavigationBarItem(tab: TopLevelRoute, tabNavigator: Navigator) {
     val resultEventBus = LocalResultEventBus.current
     val selected = tabNavigator.current == tab
 
-    NavigationBarItem(
+    FloatingNavigationBarItem(
         selected = selected,
         onClick = {
             if (!selected) {
