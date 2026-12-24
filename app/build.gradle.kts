@@ -314,6 +314,7 @@ dependencies {
     // ColorOS 17 (COUI) components and icons
     implementation("io.github.suqi8.coui.kmp:coui-ui-android:2.3.0")
     implementation("io.github.suqi8.coui.kmp:coui-icons-android:2.3.0")
+    implementation("io.github.suqi8.coui.kmp:coui-blur-android:2.3.0")
 
     // Logging
     implementation(libs.logcat)

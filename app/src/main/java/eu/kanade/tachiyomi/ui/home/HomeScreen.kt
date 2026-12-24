@@ -21,6 +21,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,10 @@ import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarScrim
+import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Album
 import io.github.suqi8.coui.kmp.icon.extended.More
@@ -236,25 +241,35 @@ private fun PhoneHome(tabNavigator: Navigator) {
         bottomNavVisible = it.visible
     }
 
+    val backdrop = if (isRuntimeShaderSupported()) {
+        rememberLayerBackdrop(backgroundColor = MaterialTheme.colorScheme.background)
+    } else {
+        null
+    }
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+
     Box(Modifier.fillMaxSize()) {
         HomeTabContent(
             tabNavigator = tabNavigator,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = FloatingNavigationBarDefaults.Height + 16.dp),
+                .padding(bottom = FloatingNavigationBarDefaults.Height + 16.dp)
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
         )
-        COUITheme(controller = remember { ThemeController(ColorSchemeMode.System) }) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter),
-            ) {
-                FloatingNavigationBarScrim(Modifier.align(Alignment.BottomCenter))
-                FloatingNavigationBar(
-                    visible = bottomNavVisible,
-                    modifier = Modifier.align(Alignment.BottomCenter),
+        CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+            COUITheme(controller = remember { ThemeController(ColorSchemeMode.System) }) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter),
                 ) {
-                    TABS.fastForEach { tab -> CouiFloatingNavigationBarItem(tab, tabNavigator, hideLabels) }
+                    FloatingNavigationBarScrim(Modifier.align(Alignment.BottomCenter))
+                    FloatingNavigationBar(
+                        visible = bottomNavVisible,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    ) {
+                        TABS.fastForEach { tab -> CouiFloatingNavigationBarItem(tab, tabNavigator, hideLabels) }
+                    }
                 }
             }
         }
