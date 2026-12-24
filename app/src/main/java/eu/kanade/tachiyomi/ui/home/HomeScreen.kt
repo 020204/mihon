@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
@@ -347,6 +348,8 @@ private fun CouiFloatingNavigationBarItem(tab: TopLevelRoute, tabNavigator: Navi
         },
         icon = tab.icon,
         label = if (hideLabel) "" else tab.title(),
+        // The item anchors the 24dp icon 4dp from the top of its 48dp slot; centre it when the label is hidden.
+        modifier = if (hideLabel) Modifier.offset(y = 8.dp) else Modifier,
         badge = tabBadgeCount(tab).takeIf { it > 0 },
     )
 }
