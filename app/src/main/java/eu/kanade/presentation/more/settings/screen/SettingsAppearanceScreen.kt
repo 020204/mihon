@@ -155,6 +155,10 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     preference = uiPreferences.imagesInDescription,
                     title = stringResource(MR.strings.pref_display_images_description),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.bottomNavLabelsHidden,
+                    title = stringResource(MR.strings.pref_hide_bottom_nav_labels),
+                ),
             ),
         )
     }

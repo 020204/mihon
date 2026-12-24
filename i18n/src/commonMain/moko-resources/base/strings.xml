@@ -1109,4 +1109,5 @@
     <string name="donationCampaign.paragraph3">Regardless, Mihon will continue to be maintained by me and the volunteers, and it will stay open source.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">Dismiss</string>
+    <string name="pref_hide_bottom_nav_labels">Hide bottom navigation labels</string>
 </resources>

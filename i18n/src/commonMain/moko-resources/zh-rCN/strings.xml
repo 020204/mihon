@@ -912,4 +912,5 @@
     <string name="follow_language">跟随系统语言</string>
     <string name="time_24_hours">24小时</string>
     <string name="time_12_hours">12小时</string>
+    <string name="pref_hide_bottom_nav_labels">隐藏底栏文字</string>
 </resources>

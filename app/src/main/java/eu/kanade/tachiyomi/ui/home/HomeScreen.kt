@@ -59,7 +59,7 @@ import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Album
 import io.github.suqi8.coui.kmp.icon.extended.More
 import io.github.suqi8.coui.kmp.icon.extended.Recent
-import io.github.suqi8.coui.kmp.icon.extended.Search
+import io.github.suqi8.coui.kmp.icon.extended.Store
 import io.github.suqi8.coui.kmp.icon.extended.Update
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
@@ -82,6 +82,7 @@ import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 sealed interface TopLevelRoute : NavKey {
@@ -151,7 +152,7 @@ sealed interface TopLevelRoute : NavKey {
 
     @Serializable
     data object Browse : TopLevelRoute {
-        override val icon: ImageVector get() = COUIIcons.Search
+        override val icon: ImageVector get() = COUIIcons.Store
 
         @Composable
         override fun title(): String = stringResource(MR.strings.browse)
@@ -226,7 +227,9 @@ fun HomeScreen() {
 
 @Composable
 private fun PhoneHome(tabNavigator: Navigator) {
+    val context = LocalContext.current
     var bottomNavVisible by remember { mutableStateOf(true) }
+    val hideLabels by remember { context.appGraph.uiPreferences.bottomNavLabelsHidden }.collectAsState()
 
     ResultEffect<ShowBottomNavEvent> {
         bottomNavVisible = it.visible
@@ -250,7 +253,7 @@ private fun PhoneHome(tabNavigator: Navigator) {
                     visible = bottomNavVisible,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
-                    TABS.fastForEach { tab -> CouiFloatingNavigationBarItem(tab, tabNavigator) }
+                    TABS.fastForEach { tab -> CouiFloatingNavigationBarItem(tab, tabNavigator, hideLabels) }
                 }
             }
         }
@@ -326,7 +329,7 @@ private fun HomeTabContent(tabNavigator: Navigator, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun CouiFloatingNavigationBarItem(tab: TopLevelRoute, tabNavigator: Navigator) {
+private fun CouiFloatingNavigationBarItem(tab: TopLevelRoute, tabNavigator: Navigator, hideLabel: Boolean) {
     val resultEventBus = LocalResultEventBus.current
     val selected = tabNavigator.current == tab
 
@@ -343,7 +346,7 @@ private fun CouiFloatingNavigationBarItem(tab: TopLevelRoute, tabNavigator: Navi
             }
         },
         icon = tab.icon,
-        label = tab.title(),
+        label = if (hideLabel) "" else tab.title(),
         badge = tabBadgeCount(tab).takeIf { it > 0 },
     )
 }
