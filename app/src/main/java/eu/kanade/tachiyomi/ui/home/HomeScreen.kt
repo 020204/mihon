@@ -5,6 +5,11 @@ import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateBottomPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,11 +23,15 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +52,18 @@ import eu.kanade.tachiyomi.ui.library.LibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
+import io.github.suqi8.coui.kmp.basic.NavigationBar
+import io.github.suqi8.coui.kmp.basic.NavigationBarItem
+import io.github.suqi8.coui.kmp.basic.Scaffold
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Album
+import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.icon.extended.Recent
+import io.github.suqi8.coui.kmp.icon.extended.Search
+import io.github.suqi8.coui.kmp.icon.extended.Update
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.ThemeController
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.Serializable
@@ -68,16 +89,27 @@ sealed interface TopLevelRoute : NavKey {
     val reselectEventKey: String
         get() = "TabReselectEvent:$this"
 
+    /** The icon shown in the COUI bottom navigation bar. */
+    val icon: ImageVector
+
+    @Composable
+    fun title(): String
+
     @Composable
     fun options(isSelected: Boolean): TabOptions
 
     @Serializable
     data object Library : TopLevelRoute {
+        override val icon: ImageVector get() = COUIIcons.Album
+
+        @Composable
+        override fun title(): String = stringResource(MR.strings.label_library)
+
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
             val image = AnimatedImageVector.animatedVectorResource(R.drawable.animated_library)
             return TabOptions(
-                title = stringResource(MR.strings.label_library),
+                title = title(),
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
         }
@@ -85,11 +117,16 @@ sealed interface TopLevelRoute : NavKey {
 
     @Serializable
     data object Updates : TopLevelRoute {
+        override val icon: ImageVector get() = COUIIcons.Update
+
+        @Composable
+        override fun title(): String = stringResource(MR.strings.label_recent_updates)
+
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
             val image = AnimatedImageVector.animatedVectorResource(R.drawable.animated_updates)
             return TabOptions(
-                title = stringResource(MR.strings.label_recent_updates),
+                title = title(),
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
         }
@@ -97,11 +134,16 @@ sealed interface TopLevelRoute : NavKey {
 
     @Serializable
     data object History : TopLevelRoute {
+        override val icon: ImageVector get() = COUIIcons.Recent
+
+        @Composable
+        override fun title(): String = stringResource(MR.strings.label_recent_manga)
+
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
             val image = AnimatedImageVector.animatedVectorResource(R.drawable.animated_history)
             return TabOptions(
-                title = stringResource(MR.strings.label_recent_manga),
+                title = title(),
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
         }
@@ -109,12 +151,17 @@ sealed interface TopLevelRoute : NavKey {
 
     @Serializable
     data object Browse : TopLevelRoute {
+        override val icon: ImageVector get() = COUIIcons.Search
+
+        @Composable
+        override fun title(): String = stringResource(MR.strings.browse)
+
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
             val enter = AnimatedImageVector.animatedVectorResource(R.drawable.animated_browse_enter)
             val exit = AnimatedImageVector.animatedVectorResource(R.drawable.animated_browse_exit)
             return TabOptions(
-                title = stringResource(MR.strings.browse),
+                title = title(),
                 icon = rememberAnimatedVectorPainter(enter, exit, isSelected),
             )
         }
@@ -122,12 +169,17 @@ sealed interface TopLevelRoute : NavKey {
 
     @Serializable
     data object More : TopLevelRoute {
+        override val icon: ImageVector get() = COUIIcons.More
+
+        @Composable
+        override fun title(): String = stringResource(MR.strings.label_more)
+
         @Composable
         override fun options(isSelected: Boolean): TabOptions {
             val enter = AnimatedImageVector.animatedVectorResource(R.drawable.animated_more_enter)
             val exit = AnimatedImageVector.animatedVectorResource(R.drawable.animated_more_exit)
             return TabOptions(
-                title = stringResource(MR.strings.label_more),
+                title = title(),
                 icon = rememberAnimatedVectorPainter(enter, exit, isSelected),
             )
         }
@@ -140,72 +192,11 @@ fun HomeScreen() {
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
     val tabletUi = isTabletUi()
-    val navigationSuiteType = if (tabletUi) {
-        NavigationSuiteType.NavigationRail
+
+    if (tabletUi) {
+        TabletHome(tabNavigator)
     } else {
-        NavigationSuiteType.NavigationBar
-    }
-    val navigationSuiteState = rememberNavigationSuiteScaffoldState()
-    LaunchedEffect(navigationSuiteState, tabletUi) {
-        if (tabletUi) navigationSuiteState.show()
-    }
-
-    ResultEffect<ShowBottomNavEvent> {
-        if (tabletUi || it.visible) {
-            navigationSuiteState.show()
-        } else {
-            navigationSuiteState.hide()
-        }
-    }
-
-    NavigationSuiteScaffold(
-        navigationSuiteType = navigationSuiteType,
-        state = navigationSuiteState,
-        navigationSuiteColors = NavigationSuiteDefaults.colors(
-            navigationRailContainerColor = MaterialTheme.colorScheme
-                .surfaceColorAtElevation(3.dp),
-        ),
-        navigationItemVerticalArrangement = Arrangement.Center,
-        navigationItems = {
-            TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
-        },
-    ) {
-        val tabStateHolder = rememberSaveableStateHolder()
-        NavigatorDisplay(
-            navigator = tabNavigator,
-            entryDecorators = listOf(
-                remember(tabStateHolder) {
-                    NavEntryDecorator { entry ->
-                        tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
-                    }
-                },
-                rememberPredictiveBackNavEntryDecorator(tabNavigator),
-            ),
-            transitionSpec = { spec },
-            popTransitionSpec = { spec },
-            predictivePopTransitionSpec = { predictiveBackPop() },
-            entryProvider = entryProvider {
-                entry<TopLevelRoute.Library> {
-                    LibraryTab()
-                }
-
-                entry<TopLevelRoute.Updates> {
-                    UpdatesTab()
-                }
-
-                entry<TopLevelRoute.History> {
-                    HistoryTab()
-                }
-
-                entry<TopLevelRoute.Browse> {
-                    BrowseTab()
-                }
-
-                entry<TopLevelRoute.More> {
-                    MoreTab()
-                }
-            },
-        )
+        PhoneHome(tabNavigator)
     }
 
     ResultEffect<TabEvent> {
@@ -231,6 +222,125 @@ fun HomeScreen() {
             navigator.push(DownloadQueueRoute)
         }
     }
+}
+
+@Composable
+private fun PhoneHome(tabNavigator: Navigator) {
+    var bottomNavVisible by remember { mutableStateOf(true) }
+
+    ResultEffect<ShowBottomNavEvent> {
+        bottomNavVisible = it.visible
+    }
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            COUITheme(controller = remember { ThemeController(ColorSchemeMode.System) }) {
+                NavigationBar(visible = bottomNavVisible) {
+                    TABS.fastForEach { tab -> CouiNavigationBarItem(tab, tabNavigator) }
+                }
+            }
+        },
+    ) { contentPadding ->
+        HomeTabContent(
+            tabNavigator = tabNavigator,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = contentPadding.calculateBottomPadding()),
+        )
+    }
+}
+
+@Composable
+private fun TabletHome(tabNavigator: Navigator) {
+    val navigationSuiteState = rememberNavigationSuiteScaffoldState()
+    LaunchedEffect(navigationSuiteState) { navigationSuiteState.show() }
+
+    ResultEffect<ShowBottomNavEvent> {
+        navigationSuiteState.show()
+    }
+
+    NavigationSuiteScaffold(
+        navigationSuiteType = NavigationSuiteType.NavigationRail,
+        state = navigationSuiteState,
+        navigationSuiteColors = NavigationSuiteDefaults.colors(
+            navigationRailContainerColor = MaterialTheme.colorScheme
+                .surfaceColorAtElevation(3.dp),
+        ),
+        navigationItemVerticalArrangement = Arrangement.Center,
+        navigationItems = {
+            TABS.fastForEach {
+                NavigationSuiteItem(it, tabNavigator, NavigationSuiteType.NavigationRail)
+            }
+        },
+    ) {
+        HomeTabContent(tabNavigator)
+    }
+}
+
+@Composable
+private fun HomeTabContent(tabNavigator: Navigator, modifier: Modifier = Modifier) {
+    val tabStateHolder = rememberSaveableStateHolder()
+    NavigatorDisplay(
+        navigator = tabNavigator,
+        modifier = modifier,
+        entryDecorators = listOf(
+            remember(tabStateHolder) {
+                NavEntryDecorator { entry ->
+                    tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                }
+            },
+            rememberPredictiveBackNavEntryDecorator(tabNavigator),
+        ),
+        transitionSpec = { spec },
+        popTransitionSpec = { spec },
+        predictivePopTransitionSpec = { predictiveBackPop() },
+        entryProvider = entryProvider {
+            entry<TopLevelRoute.Library> {
+                LibraryTab()
+            }
+
+            entry<TopLevelRoute.Updates> {
+                UpdatesTab()
+            }
+
+            entry<TopLevelRoute.History> {
+                HistoryTab()
+            }
+
+            entry<TopLevelRoute.Browse> {
+                BrowseTab()
+            }
+
+            entry<TopLevelRoute.More> {
+                MoreTab()
+            }
+        },
+    )
+}
+
+@Composable
+private fun RowScope.CouiNavigationBarItem(tab: TopLevelRoute, tabNavigator: Navigator) {
+    val resultEventBus = LocalResultEventBus.current
+    val selected = tabNavigator.current == tab
+
+    NavigationBarItem(
+        selected = selected,
+        onClick = {
+            if (!selected) {
+                tabNavigator.replaceAll(tab)
+            } else {
+                resultEventBus.sendResult(
+                    resultKey = tab.reselectEventKey,
+                    result = Unit,
+                )
+            }
+        },
+        icon = tab.icon,
+        label = tab.title(),
+        badge = tabBadgeCount(tab).takeIf { it > 0 },
+    )
 }
 
 @Composable
@@ -275,7 +385,7 @@ private fun NavigationSuiteItem(
 }
 
 @Composable
-private fun tabBadge(tab: TopLevelRoute): (@Composable () -> Unit)? {
+private fun tabBadgeCount(tab: TopLevelRoute): Int {
     val context = LocalContext.current
     val count by produceState(initialValue = 0, tab) {
         val graph = context.appGraph
@@ -298,6 +408,12 @@ private fun tabBadge(tab: TopLevelRoute): (@Composable () -> Unit)? {
             else -> value = 0
         }
     }
+    return count
+}
+
+@Composable
+private fun tabBadge(tab: TopLevelRoute): (@Composable () -> Unit)? {
+    val count = tabBadgeCount(tab)
     if (count <= 0) return null
     return {
         Badge {
