@@ -49,7 +49,10 @@ class UiPreferences(
 
     val imagesInDescription: Preference<Boolean> = preferenceStore.getBoolean("pref_render_images_description", true)
 
-    val bottomNavLabelsHidden: Preference<Boolean> = preferenceStore.getBoolean("pref_bottom_nav_labels_hidden_key", false)
+    val bottomNavLabelsHidden: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_bottom_nav_labels_hidden_key",
+        false,
+    )
 
     companion object {
         fun dateFormat(format: String, locale: Locale): DateTimeFormatter = when (format) {
